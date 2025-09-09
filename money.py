@@ -1,10 +1,7 @@
-# app.py — Saving Money Tracker
-# Run: streamlit run app.py
-
+# app.py — Saving Money Tracker (with custom categories + undo button)
 import streamlit as st
 import pandas as pd
 import datetime
-import json
 import io
 
 st.set_page_config(page_title="💰 Saving Money Tracker", page_icon="💰", layout="wide")
@@ -17,9 +14,23 @@ if "data" not in st.session_state:
 st.sidebar.header("➕ Add entry")
 
 t = st.sidebar.radio("Type", ["Income","Expense"])
-cat = st.sidebar.selectbox("Category", 
-    ["Salary","Gift","Food","Rent","Transport","Shopping","Fun","Bills","Other"], 
-    index=0 if t=="Income" else 2)
+
+# built-in categories
+base_cats_income = ["Salary","Gift","Other"]
+base_cats_expense = ["Food","Rent","Transport","Shopping","Fun","Bills","Other"]
+
+if t == "Income":
+    cat_choice = st.sidebar.selectbox("Category", base_cats_income + ["(Other...)"])
+else:
+    cat_choice = st.sidebar.selectbox("Category", base_cats_expense + ["(Other...)"])
+
+# if user selects (Other...), show a text input box
+if cat_choice == "(Other...)":
+    custom_cat = st.sidebar.text_input("Enter your category name:")
+    cat = custom_cat if custom_cat.strip() else "Other"
+else:
+    cat = cat_choice
+
 amt = st.sidebar.number_input("Amount", min_value=0.0, format="%.2f")
 note = st.sidebar.text_input("Note")
 date = st.sidebar.date_input("Date", datetime.date.today())
@@ -33,10 +44,16 @@ if st.sidebar.button("Add"):
         "Note": note
     }])
     st.session_state.data = pd.concat([st.session_state.data, new], ignore_index=True)
-    st.sidebar.success("Added!")
+    st.sidebar.success(f"Added entry in '{cat}'!")
 
 # ---------------- Main ----------------
 st.title("💰 Saving Money Tracker")
+
+# Undo / Go Back button
+if not st.session_state.data.empty:
+    if st.button("↩️ Undo Last Entry"):
+        st.session_state.data = st.session_state.data.iloc[:-1]
+        st.success("Last entry removed!")
 
 df = st.session_state.data.copy()
 if df.empty:
@@ -91,3 +108,4 @@ else:
             st.success("Imported successfully!")
         except Exception as e:
             st.error(f"Import failed: {e}")
+
